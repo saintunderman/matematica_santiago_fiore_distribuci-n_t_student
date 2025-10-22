@@ -1,0 +1,1421 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Distribución t de Student — Análisis Visual Interactivo</title>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  
+  <!-- MathJax Configuration -->
+  <script>
+    window.MathJax = {
+      tex: {
+        inlineMath: [['$', '$'], ['\\(', '\\)']],
+        displayMath: [['$$', '$$'], ['\\[', '\\]']],
+        processEscapes: true,
+        processEnvironments: true
+      },
+      options: {
+        skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre']
+      }
+    };
+  </script>
+  <script type="text/javascript" id="MathJax-script" async
+    src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js">
+  </script>
+  
+  <!-- Chart.js Library -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+
+  <style>
+    :root {
+      --bg-primary: #ffffff;
+      --bg-secondary: #f8fafc;
+      --bg-card: #ffffff;
+      --glass: rgba(255, 255, 255, 0.95);
+      --glass-border: rgba(0, 0, 0, 0.08);
+      --text-primary: #1e293b;
+      --text-secondary: #334155;
+      --text-muted: #64748b;
+      --accent-blue: #3b82f6;
+      --accent-red: #ef4444;
+      --accent-amber: #f59e0b;
+      --accent-green: #10b981;
+      --accent-purple: #8b5cf6;
+      --accent-orange: #f97316;
+      --success: #22c55e;
+      --danger: #ef4444;
+      --radius: 16px;
+      --shadow-glow: 0 0 30px rgba(59, 130, 246, 0.15);
+      --shadow-card: 0 4px 25px rgba(0, 0, 0, 0.08);
+      --border-light: rgba(0, 0, 0, 0.06);
+    }
+
+    [data-theme="dark"] {
+      --bg-primary: #0a0f1c;
+      --bg-secondary: #1a1f2e;
+      --bg-card: rgba(26, 31, 46, 0.95);
+      --glass: rgba(255, 255, 255, 0.03);
+      --glass-border: rgba(255, 255, 255, 0.08);
+      --text-primary: #f1f5f9;
+      --text-secondary: #e2e8f0;
+      --text-muted: #94a3b8;
+      --border-light: rgba(255, 255, 255, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      min-height: 100vh;
+      padding: 2rem;
+      -webkit-font-smoothing: antialiased;
+      transition: all 0.3s ease;
+    }
+
+    [data-theme="dark"] body {
+      background: 
+        radial-gradient(circle at 15% 15%, rgba(239, 68, 68, 0.08) 0%, transparent 45%),
+        radial-gradient(circle at 85% 85%, rgba(139, 92, 246, 0.08) 0%, transparent 45%),
+        radial-gradient(circle at 50% 50%, rgba(16, 185, 129, 0.05) 0%, transparent 60%),
+        linear-gradient(135deg, var(--bg-primary) 0%, #0f1419 100%);
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 3rem;
+      padding: 3rem 2rem;
+      background: var(--bg-card);
+      backdrop-filter: blur(30px);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-card);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .theme-toggle {
+      position: absolute;
+      top: 1rem;
+      right: 1rem;
+      background: var(--glass);
+      border: 1px solid var(--border-light);
+      border-radius: 50px;
+      padding: 0.5rem 1rem;
+      cursor: pointer;
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      transition: all 0.3s ease;
+    }
+
+    .theme-toggle:hover {
+      background: var(--accent-red);
+      color: white;
+      transform: scale(1.05);
+    }
+
+    header h1 {
+      font-size: clamp(2.2rem, 5vw, 3.5rem);
+      font-weight: 700;
+      background: linear-gradient(135deg, var(--accent-red) 0%, var(--accent-orange) 50%, var(--accent-amber) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 1.5rem;
+      position: relative;
+      z-index: 1;
+    }
+
+    header p {
+      font-size: 1.2rem;
+      color: var(--text-secondary);
+      max-width: 900px;
+      margin: 0 auto;
+      line-height: 1.7;
+      position: relative;
+      z-index: 1;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 2.5rem;
+      margin-bottom: 3rem;
+    }
+
+    .card {
+      background: var(--bg-card);
+      backdrop-filter: blur(30px);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius);
+      padding: 2.5rem;
+      box-shadow: var(--shadow-card);
+      position: relative;
+      overflow: hidden;
+      transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background: linear-gradient(90deg, var(--accent-red), rgba(255,255,255,0.3));
+      border-radius: var(--radius) var(--radius) 0 0;
+    }
+
+    .card:hover {
+      transform: translateY(-8px) scale(1.02);
+      box-shadow: var(--shadow-card), var(--shadow-glow);
+    }
+
+    .card-header {
+      margin-bottom: 2rem;
+    }
+
+    .card-title {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .card-title h2 {
+      font-size: 1.6rem;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .notation {
+      font-family: 'JetBrains Mono', monospace;
+      background: var(--glass);
+      padding: 0.4rem 1rem;
+      border-radius: 12px;
+      font-size: 0.95rem;
+      color: var(--text-secondary);
+      border: 1px solid var(--border-light);
+    }
+
+    .toggle-button {
+      background: var(--accent-red);
+      color: white;
+      border: none;
+      padding: 0.5rem 1rem;
+      border-radius: 20px;
+      font-size: 0.85rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      margin-left: auto;
+    }
+
+    .toggle-button:hover {
+      background: var(--accent-orange);
+      transform: scale(1.05);
+    }
+
+    .toggle-button.formula-btn {
+      background: var(--accent-red);
+    }
+
+    .toggle-button.moments-btn {
+      background: var(--accent-amber);
+    }
+
+    .toggle-button.applications-btn {
+      background: var(--accent-purple);
+    }
+
+    .toggle-button.df-btn {
+      background: var(--accent-green);
+    }
+
+    .formula-section {
+      margin: 1.5rem 0;
+      padding: 0;
+      background: transparent;
+      border: none;
+      overflow: hidden;
+      transition: all 0.5s ease;
+      max-height: 0;
+      opacity: 0;
+    }
+
+    .formula-section.show {
+      max-height: 1000px;
+      opacity: 1;
+      padding: 2rem;
+      background: var(--glass);
+      border-radius: 16px;
+      border: 1px solid var(--border-light);
+      margin: 1.5rem 0;
+    }
+
+    .formula-title {
+      font-weight: 600;
+      margin-bottom: 1rem;
+      color: var(--text-primary);
+      font-size: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .formula-title::before {
+      content: '∴';
+      color: var(--accent-red);
+      font-size: 1.2rem;
+    }
+
+    .formula {
+      margin: 1rem 0;
+      padding: 1rem;
+      background: rgba(0, 0, 0, 0.05);
+      border-radius: 12px;
+      text-align: center;
+      border: 1px solid var(--border-light);
+      overflow-x: auto;
+    }
+
+    [data-theme="dark"] .formula {
+      background: rgba(0, 0, 0, 0.3);
+    }
+
+    .formula-explanation {
+      background: rgba(0, 0, 0, 0.03);
+      border-left: 4px solid var(--accent-red);
+      padding: 1rem 1.5rem;
+      margin: 1.5rem 0;
+      border-radius: 0 8px 8px 0;
+      font-size: 0.95rem;
+      line-height: 1.6;
+    }
+
+    [data-theme="dark"] .formula-explanation {
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .controls {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 1.5rem;
+      flex-wrap: wrap;
+    }
+
+    .meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      margin-bottom: 2rem;
+    }
+
+    .chip {
+      background: var(--glass);
+      color: var(--text-secondary);
+      padding: 0.6rem 1.2rem;
+      border-radius: 25px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      transition: all 0.3s ease;
+      border: 1px solid var(--border-light);
+    }
+
+    .chip:hover {
+      background: var(--accent-red);
+      color: white;
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    }
+
+    canvas {
+      width: 100% !important;
+      height: 300px !important;
+      border-radius: 16px;
+      background: linear-gradient(135deg, var(--glass), var(--bg-secondary));
+      border: 1px solid var(--border-light);
+      margin: 1.5rem 0;
+      display: block;
+      box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.05);
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    canvas:hover {
+      box-shadow: 0 0 0 2px var(--accent-red), var(--shadow-card);
+    }
+
+    .slider-container {
+      margin: 1.5rem 0;
+    }
+
+    .slider-row {
+      display: flex;
+      align-items: center;
+      margin-bottom: 1rem;
+      gap: 1rem;
+    }
+
+    .slider-label {
+      min-width: 120px;
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+    }
+
+    .slider-value {
+      min-width: 40px;
+      font-family: 'JetBrains Mono', monospace;
+      background: var(--glass);
+      padding: 0.3rem 0.8rem;
+      border-radius: 12px;
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      border: 1px solid var(--border-light);
+    }
+
+    /* Mejoras al slider para mayor accesibilidad */
+    .slider-wrapper {
+      flex: 1;
+      position: relative;
+      padding: 15px 0;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      height: 12px;
+      border-radius: 6px;
+      background: var(--glass);
+      outline: none;
+      -webkit-appearance: none;
+      position: relative;
+      z-index: 2;
+    }
+
+    .slider-track {
+      position: absolute;
+      height: 6px;
+      top: 50%;
+      transform: translateY(-50%);
+      left: 0;
+      right: 0;
+      background: var(--accent-red);
+      opacity: 0.3;
+      border-radius: 3px;
+      z-index: 1;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--accent-red);
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+      border: 2px solid white;
+      transition: all 0.2s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--accent-red);
+      cursor: pointer;
+      border: 2px solid white;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+      transition: all 0.2s ease;
+    }
+
+    input[type="range"]::-moz-range-thumb:hover {
+      transform: scale(1.15);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+    }
+
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 8px;
+      border-radius: 4px;
+      background: linear-gradient(to right, var(--accent-red) 0%, var(--accent-red) var(--thumb-pos, 50%), var(--glass) var(--thumb-pos, 50%), var(--glass) 100%);
+    }
+
+    input[type="range"]::-moz-range-track {
+      height: 8px;
+      border-radius: 4px;
+      background: var(--glass);
+    }
+
+    .slider-limits {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 5px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .legend {
+      display: flex;
+      align-items: center;
+      gap: 1.5rem;
+      margin-top: -0.5rem;
+      margin-bottom: 2rem;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      font-size: 0.95rem;
+      color: var(--text-secondary);
+      padding: 0.5rem 1rem;
+      background: var(--glass);
+      border-radius: 12px;
+      border: 1px solid var(--border-light);
+    }
+
+    .legend-dot {
+      width: 14px;
+      height: 6px;
+      border-radius: 6px;
+      box-shadow: 0 0 8px currentColor;
+    }
+
+    .info {
+      margin-top: 1rem;
+    }
+
+    .description {
+      color: var(--text-secondary);
+      line-height: 1.7;
+      margin-bottom: 2rem;
+      font-size: 1rem;
+    }
+
+    .advantages-section {
+      display: grid;
+      gap: 1.5rem;
+    }
+
+    .advantage, .disadvantage {
+      display: flex;
+      gap: 1rem;
+      align-items: flex-start;
+      padding: 1.5rem;
+      border-radius: 16px;
+      position: relative;
+      transition: all 0.3s ease;
+      border: 1px solid;
+    }
+
+    .advantage {
+      background: linear-gradient(135deg, rgba(34, 197, 94, 0.08), rgba(34, 197, 94, 0.03));
+      border-color: rgba(34, 197, 94, 0.2);
+    }
+
+    .disadvantage {
+      background: linear-gradient(135deg, rgba(239, 68, 68, 0.08), rgba(239, 68, 68, 0.03));
+      border-color: rgba(239, 68, 68, 0.2);
+    }
+
+    .advantage:hover, .disadvantage:hover {
+      transform: translateX(8px);
+    }
+
+    .advantage::before {
+      content: '✓';
+      color: var(--success);
+      font-weight: bold;
+      font-size: 1.4rem;
+      flex-shrink: 0;
+      width: 24px;
+      height: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      background: rgba(34, 197, 94, 0.15);
+    }
+
+    .disadvantage::before {
+      content: '✗';
+      color: var(--danger);
+      font-weight: bold;
+      font-size: 1.4rem;
+      flex-shrink: 0;
+      width: 24px;
+      height: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      background: rgba(239, 68, 68, 0.15);
+    }
+
+    .adv-label {
+      font-weight: 600;
+      color: var(--success);
+      margin-bottom: 0.5rem;
+      font-size: 0.9rem;
+      letter-spacing: 0.5px;
+    }
+
+    .disadv-label {
+      font-weight: 600;
+      color: var(--danger);
+      margin-bottom: 0.5rem;
+      font-size: 0.9rem;
+      letter-spacing: 0.5px;
+    }
+
+    .adv-content, .disadv-content {
+      color: var(--text-secondary);
+      line-height: 1.6;
+      font-size: 0.95rem;
+    }
+
+    .applications-section {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1.5rem;
+      margin-top: 2rem;
+    }
+
+    .application-card {
+      background: var(--glass);
+      border-radius: 16px;
+      padding: 1.5rem;
+      border: 1px solid var(--border-light);
+      transition: all 0.3s ease;
+    }
+
+    .application-card:hover {
+      transform: translateY(-5px);
+      box-shadow: var(--shadow-card);
+    }
+
+    .app-icon {
+      font-size: 2rem;
+      margin-bottom: 1rem;
+      color: var(--accent-red);
+    }
+
+    .app-title {
+      font-weight: 600;
+      margin-bottom: 0.75rem;
+      color: var(--text-primary);
+      font-size: 1.1rem;
+    }
+
+    .app-description {
+      color: var(--text-secondary);
+      line-height: 1.6;
+      font-size: 0.95rem;
+    }
+
+    .comparison-section {
+      margin-top: 2rem;
+      padding: 2rem;
+      background: var(--glass);
+      border-radius: 16px;
+      border: 1px solid var(--border-light);
+    }
+
+    .comparison-title {
+      font-weight: 600;
+      margin-bottom: 1.5rem;
+      color: var(--text-primary);
+      font-size: 1.2rem;
+      text-align: center;
+    }
+
+    .comparison-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 1rem;
+      background: var(--bg-card);
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: var(--shadow-card);
+    }
+
+    .comparison-table th,
+    .comparison-table td {
+      padding: 1rem;
+      text-align: left;
+      border-bottom: 1px solid var(--border-light);
+    }
+
+    .comparison-table th {
+      background-color: var(--accent-red);
+      color: white;
+      font-weight: 600;
+    }
+
+    .comparison-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .comparison-table tr:hover {
+      background-color: var(--glass);
+    }
+
+    footer {
+      text-align: center;
+      padding: 2rem;
+      color: var(--text-muted);
+      background: var(--bg-card);
+      backdrop-filter: blur(30px);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius);
+      margin-top: 2rem;
+    }
+
+    footer a {
+      color: var(--accent-red);
+      text-decoration: none;
+      font-weight: 500;
+      transition: all 0.2s ease;
+    }
+
+    footer a:hover {
+      color: var(--accent-orange);
+      text-decoration: underline;
+    }
+
+    /* MathJax styling */
+    .MathJax {
+      color: var(--text-secondary) !important;
+      font-size: 1.1em !important;
+    }
+
+    mjx-container[jax="CHTML"] {
+      color: var(--text-secondary) !important;
+    }
+
+    /* Modal para gráficos ampliados */
+    .modal {
+      display: none;
+      position: fixed;
+      z-index: 1000;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(0, 0, 0, 0.7);
+      backdrop-filter: blur(5px);
+      justify-content: center;
+      align-items: center;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+
+    .modal.show {
+      display: flex;
+      opacity: 1;
+    }
+
+    .modal-content {
+      background-color: var(--bg-card);
+      padding: 2rem;
+      border-radius: var(--radius);
+      border: 1px solid var(--border-light);
+      box-shadow: var(--shadow-card), 0 0 40px rgba(0, 0, 0, 0.2);
+      max-width: 90%;
+      max-height: 90%;
+      width: auto;
+      position: relative;
+      transform: scale(0.9);
+      transition: transform 0.3s ease;
+    }
+
+    .modal.show .modal-content {
+      transform: scale(1);
+    }
+
+    .close-modal {
+      position: absolute;
+      top: 1rem;
+      right: 1rem;
+      font-size: 1.5rem;
+      color: var(--text-muted);
+      cursor: pointer;
+      background: var(--glass);
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid var(--border-light);
+      transition: all 0.2s ease;
+    }
+
+    .close-modal:hover {
+      color: var(--danger);
+      transform: rotate(90deg);
+    }
+
+    .modal-canvas-container {
+      position: relative;
+      width: 700px;
+      height: 450px;
+    }
+
+    .modal-title {
+      margin-bottom: 1.5rem;
+      color: var(--text-primary);
+      font-size: 1.4rem;
+      text-align: center;
+    }
+
+    @media (max-width: 768px) {
+      body { padding: 1rem; }
+      .grid { grid-template-columns: 1fr; gap: 2rem; }
+      .card { padding: 2rem; }
+      canvas { height: 240px !important; }
+      header { padding: 2rem 1.5rem; }
+      .card-title { flex-direction: column; align-items: flex-start; gap: 0.75rem; }
+      .controls { justify-content: center; }
+      .slider-row { flex-direction: column; align-items: flex-start; gap: 0.5rem; }
+      .slider-label { min-width: auto; }
+      .slider-wrapper { width: 100%; }
+      .modal-content {
+        padding: 1.5rem;
+        width: 95%;
+      }
+      .modal-canvas-container {
+        width: 100%;
+        height: 350px;
+      }
+      .comparison-table {
+        font-size: 0.9rem;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .formula-section.show { padding: 1.5rem; }
+      .advantage, .disadvantage { padding: 1.25rem; }
+      .modal-canvas-container {
+        height: 280px;
+      }
+      .comparison-table {
+        font-size: 0.8rem;
+      }
+      .comparison-table th,
+      .comparison-table td {
+        padding: 0.75rem;
+      }
+    }
+  </style>
+</head>
+<body data-theme="light">
+  <div class="container">
+    <header>
+      <button class="theme-toggle" onclick="toggleTheme()">🌙 Modo Oscuro</button>
+      <h1>Distribución t de Student</h1>
+      <p>Análisis interactivo de la distribución t de Student. Explora sus propiedades, fórmulas, aplicaciones y visualizaciones con controles dinámicos para una comprensión profunda de esta distribución fundamental en estadística inferencial.</p>
+    </header>
+
+    <main class="grid">
+      <!-- t de Student -->
+      <section class="card">
+        <div class="card-header">
+          <div class="card-title">
+            <h2>Distribución t de Student</h2>
+            <code class="notation">$T \sim t(\nu)$</code>
+          </div>
+          
+          <div class="controls">
+            <button class="toggle-button formula-btn" onclick="toggleSection(this, 't-formulas')">📐 Ver Fórmulas</button>
+            <button class="toggle-button moments-btn" onclick="toggleSection(this, 't-moments')">📊 Ver Momentos</button>
+            <button class="toggle-button applications-btn" onclick="toggleSection(this, 't-applications')">🔍 Ver Aplicaciones</button>
+            <button class="toggle-button df-btn" onclick="toggleSection(this, 't-df-explanation')">📖 Grados de Libertad</button>
+          </div>
+
+          <div id="t-formulas" class="formula-section">
+            <div class="formula-title">Función de Densidad de Probabilidad (PDF)</div>
+            <div class="formula">$$f(t; \nu) = \frac{1}{\sqrt{\nu}B\left(\frac{1}{2}, \frac{\nu}{2}\right)} \left(1 + \frac{t^2}{\nu}\right)^{-\frac{\nu+1}{2}}$$</div>
+            <div class="description" style="font-size: 0.9rem; margin-top: 0.5rem;">
+              Donde $B$ es la función beta, que está relacionada con la función gamma mediante $B(a,b) = \frac{\Gamma(a)\Gamma(b)}{\Gamma(a+b)}$.
+            </div>
+            
+            <div class="formula-title">Forma alternativa usando función Gamma</div>
+            <div class="formula">$$f(t; \nu) = \frac{\Gamma\left(\frac{\nu+1}{2}\right)}{\sqrt{\nu\pi}\,\Gamma\left(\frac{\nu}{2}\right)} \left(1 + \frac{t^2}{\nu}\right)^{-\frac{\nu+1}{2}}$$</div>
+            
+            <div class="formula-title">Relación con la Distribución Normal</div>
+            <div class="formula">
+              $$\text{Si } Z \sim \mathcal{N}(0,1) \text{ y } V \sim \chi^2(\nu) \text{ son independientes, entonces}$$
+              $$\frac{Z}{\sqrt{V/\nu}} \sim t(\nu)$$
+            </div>
+            
+            <div class="formula-explanation">
+              <p><strong>Origen matemático de la distribución t:</strong> La distribución t de Student surge de la combinación de una distribución normal estándar y una distribución chi-cuadrado. Si tenemos una variable aleatoria $Z$ con distribución normal estándar ($Z \sim N(0,1)$) y una variable $V$ con distribución chi-cuadrado con $\nu$ grados de libertad ($V \sim \chi^2(\nu)$), y ambas son independientes, entonces el cociente:</p>
+              <p style="text-align: center; margin: 1rem 0;">$$T = \frac{Z}{\sqrt{V/\nu}}$$</p>
+              <p>sigue una distribución t con $\nu$ grados de libertad. Esta relación es fundamental en estadística, ya que explica cómo la distribución t aparece naturalmente al estandarizar la media muestral cuando la varianza poblacional es desconocida y se estima a partir de los datos.</p>
+            </div>
+          </div>
+
+          <div id="t-moments" class="formula-section">
+            <div class="formula-title">Momentos (cuando existen)</div>
+            <div class="formula">$$\text{Media: } E[T] = 0 \quad (\text{si } \nu > 1)$$
+            $$\text{Varianza: } \text{Var}(T) = \frac{\nu}{\nu-2} \quad (\text{si } \nu > 2)$$
+            $$\text{Asimetría: } \gamma_1 = 0 \quad (\text{si } \nu > 3)$$
+            $$\text{Curtosis: } \gamma_2 = 3 + \frac{6}{\nu-4} \quad (\text{si } \nu > 4)$$</div>
+            
+            <div class="formula-explanation">
+              <p><strong>Nota:</strong> La función generadora de momentos no está definida para la distribución t de Student, lo que significa que no existe una expresión cerrada para $M_T(t) = E[e^{tT}]$.</p>
+            </div>
+          </div>
+
+          <div id="t-applications" class="formula-section">
+            <div class="formula-title">Aplicaciones Estadísticas</div>
+            <div class="formula">
+              <ul style="text-align: left; list-style-type: none; padding-left: 0;">
+                <li>• Pruebas t para una muestra: $t = \frac{\bar{X} - \mu_0}{s/\sqrt{n}}$</li>
+                <li>• Pruebas t para dos muestras: $t = \frac{\bar{X}_1 - \bar{X}_2}{s_p\sqrt{\frac{1}{n_1} + \frac{1}{n_2}}}$</li>
+                <li>• Intervalos de confianza: $\bar{X} \pm t_{\alpha/2, \nu} \cdot \frac{s}{\sqrt{n}}$</li>
+                <li>• Regresión lineal: pruebas de hipótesis sobre coeficientes</li>
+                <li>• Análisis de diseños experimentales con varianza desconocida</li>
+              </ul>
+            </div>
+          </div>
+
+          <div id="t-df-explanation" class="formula-section">
+            <div class="formula-title">¿Qué son los Grados de Libertad?</div>
+            <div class="formula-explanation">
+              <p>En estadística, los <strong>grados de libertad</strong> ($\nu$) representan el número de valores independientes en un cálculo estadístico que pueden variar libremente. En el contexto de la distribución t de Student:</p>
+              
+              <p>Cuando estimamos la varianza muestral $s^2$ a partir de $n$ observaciones:</p>
+              <p style="text-align: center;">$$s^2 = \frac{1}{n-1} \sum_{i=1}^{n} (X_i - \bar{X})^2$$</p>
+              
+              <p>Los grados de libertad son $\nu = n - 1$ porque:</p>
+              <ol>
+                <li>Calculamos la media muestral $\bar{X}$, que impone una restricción lineal sobre los datos</li>
+                <li>Solo $n - 1$ desviaciones $(X_i - \bar{X})$ son independientes</li>
+                <li>La última desviación queda determinada por las anteriores</li>
+              </ol>
+              
+              <p><strong>Interpretación intuitiva:</strong> Los grados de libertad representan la "cantidad de información" disponible para estimar parámetros. A mayor $\nu$, más precisa es la estimación de la varianza y más se aproxima la distribución t a la normal.</p>
+              
+              <p>En la distribución t, los grados de libertad controlan el peso de las colas:</p>
+              <ul>
+                <li>Con $\nu$ pequeños ($\nu < 30$): Colas más pesadas, mayor probabilidad de valores extremos</li>
+                <li>Con $\nu$ grandes ($\nu > 30$): La distribución se aproxima a la normal estándar $\mathcal{N}(0,1)$</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="meta">
+          <span class="chip">Parámetro: $\nu > 0$ (grados de libertad)</span>
+          <span class="chip">Dominio: $t \in (-\infty, +\infty)$</span>
+          <span class="chip">Colas: Pesadas (leptocúrtica)</span>
+          <span class="chip">Simetría: Alrededor de 0</span>
+          <span class="chip">Aproximación: $\lim_{\nu \to \infty} t(\nu) = \mathcal{N}(0,1)$</span>
+        </div>
+
+        <div class="slider-container">
+          <div class="slider-row">
+            <span class="slider-label">Grados libertad (ν):</span>
+            <div class="slider-wrapper">
+              <input type="range" id="t-nu" min="1" max="30" step="1" value="5" oninput="updateT()">
+              <div class="slider-track"></div>
+              <div class="slider-limits">
+                <span>1</span>
+                <span>30</span>
+              </div>
+            </div>
+            <span class="slider-value" id="t-nu-value">5</span>
+          </div>
+          <div class="slider-row">
+            <span class="slider-label">Comparar con Normal:</span>
+            <input type="checkbox" id="compare-normal" onchange="updateT()" style="width: 20px; height: 20px;">
+          </div>
+        </div>
+
+        <canvas id="plot-t" onclick="openModal('t')"></canvas>
+        <div class="legend">
+          <div class="legend-item">
+            <span class="legend-dot" style="background: var(--accent-red); color: var(--accent-red);"></span>
+            <span>Distribución t-Student</span>
+          </div>
+          <div class="legend-item" id="normal-legend" style="display: none;">
+            <span class="legend-dot" style="background: var(--accent-blue); color: var(--accent-blue);"></span>
+            <span>Distribución Normal (0,1)</span>
+          </div>
+          <div class="legend-item">
+            <button class="toggle-button" onclick="openModal('t')" style="margin: 0; font-size: 0.8rem; padding: 0.4rem 0.8rem;">
+              🔍 Ampliar Gráfico
+            </button>
+          </div>
+        </div>
+
+        <div class="comparison-section">
+          <div class="comparison-title">Comparación detallada con la Distribución Normal</div>
+          <table class="comparison-table">
+            <thead>
+              <tr>
+                <th>Propiedad</th>
+                <th>Distribución t de Student</th>
+                <th>Distribución Normal</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Forma</td>
+                <td>Campana simétrica con colas más pesadas</td>
+                <td>Campana simétrica</td>
+              </tr>
+              <tr>
+                <td>Media</td>
+                <td>$0$ (para $\nu > 1$)</td>
+                <td>$\mu$ (cualquier valor real)</td>
+              </tr>
+              <tr>
+                <td>Varianza</td>
+                <td>$\frac{\nu}{\nu-2}$ (para $\nu > 2$)</td>
+                <td>$\sigma^2$</td>
+              </tr>
+              <tr>
+                <td>Colas</td>
+                <td>Más pesadas, mayor probabilidad en extremos</td>
+                <td>Menos pesadas, decae más rápido</td>
+              </tr>
+              <tr>
+                <td>Uso</td>
+                <td>Muestras pequeñas, varianza desconocida</td>
+                <td>Muestras grandes, varianza conocida</td>
+              </tr>
+              <tr>
+                <td>Convergencia</td>
+                <td>Converge a Normal cuando $\nu \to \infty$</td>
+                <td>No aplica</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="info">
+          <p class="description">Desarrollada por William Sealy Gosset (bajo el seudónimo "Student") mientras trabajaba en la cervecería Guinness, esta distribución emerge al estimar medias poblacionales con varianza desconocida en muestras pequeñas. Sus colas pesadas reflejan la incertidumbre adicional introducida al estimar la varianza a partir de la muestra. Es fundamental en la estadística inferencial, especialmente en pruebas de hipótesis y construcción de intervalos de confianza para muestras pequeñas.</p>
+          
+          <div class="advantages-section">
+            <div class="advantage">
+              <div>
+                <div class="adv-label">VENTAJAS PRINCIPALES</div>
+                <div class="adv-content">• Permite inferencia exacta con varianza desconocida<br>• Mayor robustez ante valores extremos que la normal<br>• Proporciona intervalos de confianza apropiados para muestras pequeñas<br>• Fundamental en pruebas t y regresión lineal<br>• Convergencia conocida hacia la Normal cuando $\nu \to \infty$<br>• Forma de campana simétrica pero con colas más pesadas</div>
+              </div>
+            </div>
+            
+            <div class="disadvantage">
+              <div>
+                <div class="disadv-label">LIMITACIONES</div>
+                <div class="disadv-content">• Momentos de orden superior pueden no existir para $\nu$ pequeños<br>• La estimación de grados de libertad puede ser compleja en algunos modelos<br>• Menor eficiencia que la Normal cuando la varianza es conocida<br>• Mayor complejidad computacional para calcular probabilidades<br>• No es adecuada para datos muy asimétricos o con outliers extremos</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="applications-section">
+            <div class="application-card">
+              <div class="app-icon">📊</div>
+              <div class="app-title">Pruebas de Hipótesis</div>
+              <div class="app-description">La distribución t es la base de las pruebas t para una muestra, dos muestras independientes y dos muestras pareadas, permitiendo comparar medias cuando la varianza poblacional es desconocida.</div>
+            </div>
+            
+            <div class="application-card">
+              <div class="app-icon">📈</div>
+              <div class="app-title">Intervalos de Confianza</div>
+              <div class="app-description">Se utiliza para construir intervalos de confianza para la media poblacional cuando el tamaño de muestra es pequeño ($n < 30$) o cuando la varianza poblacional es desconocida.</div>
+            </div>
+            
+            <div class="application-card">
+              <div class="app-icon">🔬</div>
+              <div class="app-title">Investigación Científica</div>
+              <div class="app-description">Fundamental en experimentos científicos con tamaños muestrales limitados, donde la estimación de parámetros debe considerar la incertidumbre adicional por la estimación de varianza.</div>
+            </div>
+            
+            <div class="application-card">
+              <div class="app-icon">📉</div>
+              <div class="app-title">Análisis de Regresión</div>
+              <div class="app-description">En regresión lineal, la distribución t se utiliza para pruebas de hipótesis sobre los coeficientes de regresión cuando el error estándar se estima a partir de los datos.</div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <p>Desarrollado por <a href="https://sites.google.com/view/santiago-fiore/portada" target="_blank" rel="noopener noreferrer">Matemática Santiago Fiore</a></p>
+      <p style="margin-top: 0.5rem; font-size: 0.9rem;">Recurso educativo especializado en la distribución t de Student</p>
+    </footer>
+
+  </div>
+
+  <!-- Modal para gráficos ampliados -->
+  <div id="chart-modal" class="modal">
+    <div class="modal-content">
+      <span class="close-modal" onclick="closeModal()">&times;</span>
+      <h3 class="modal-title" id="modal-title">Distribución t de Student</h3>
+      <div class="modal-canvas-container">
+        <canvas id="modal-canvas"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+
+      // --- THEME TOGGLE ---
+      function toggleTheme() {
+        const body = document.body;
+        const button = document.querySelector('.theme-toggle');
+        
+        if (body.getAttribute('data-theme') === 'dark') {
+          body.setAttribute('data-theme', 'light');
+          button.textContent = '🌙 Modo Oscuro';
+        } else {
+          body.setAttribute('data-theme', 'dark');
+          button.textContent = '☀️ Modo Claro';
+        }
+        
+        // Update charts with new theme
+        setTimeout(() => {
+          updateT();
+        }, 100);
+      }
+      
+      window.toggleTheme = toggleTheme;
+
+      // --- SECTION TOGGLE ---
+      function toggleSection(button, sectionId) {
+        const section = document.getElementById(sectionId);
+        const isShowing = section.classList.contains('show');
+        
+        if (isShowing) {
+          section.classList.remove('show');
+          if (button.textContent.includes('Fórmulas')) {
+            button.textContent = '📐 Ver Fórmulas';
+          } else if (button.textContent.includes('Momentos')) {
+            button.textContent = '📊 Ver Momentos';
+          } else if (button.textContent.includes('Aplicaciones')) {
+            button.textContent = '🔍 Ver Aplicaciones';
+          } else {
+            button.textContent = '📖 Grados de Libertad';
+          }
+        } else {
+          section.classList.add('show');
+          if (button.textContent.includes('Fórmulas')) {
+            button.textContent = '📐 Ocultar Fórmulas';
+          } else if (button.textContent.includes('Momentos')) {
+            button.textContent = '📊 Ocultar Momentos';
+          } else if (button.textContent.includes('Aplicaciones')) {
+            button.textContent = '🔍 Ocultar Aplicaciones';
+          } else {
+            button.textContent = '📖 Ocultar Grados de Libertad';
+          }
+        }
+        
+        // Reprocess MathJax when showing formulas
+        if (!isShowing && typeof MathJax !== 'undefined') {
+          setTimeout(() => {
+            MathJax.typeset();
+          }, 100);
+        }
+      }
+      
+      window.toggleSection = toggleSection;
+
+      // --- MODAL FUNCTIONS ---
+      let modalChart = null;
+
+      function openModal(distribution) {
+        const modal = document.getElementById('chart-modal');
+        const modalTitle = document.getElementById('modal-title');
+        
+        modalTitle.textContent = 'Distribución t de Student';
+        
+        // Show modal
+        modal.classList.add('show');
+        
+        // Create the chart in the modal
+        setTimeout(() => {
+          createModalChart(distribution);
+        }, 50);
+      }
+      
+      function closeModal() {
+        const modal = document.getElementById('chart-modal');
+        modal.classList.remove('show');
+        
+        // Destroy modal chart when closing
+        if (modalChart) {
+          modalChart.destroy();
+          modalChart = null;
+        }
+      }
+      
+      window.openModal = openModal;
+      window.closeModal = closeModal;
+      
+      // Close modal when clicking outside content
+      document.getElementById('chart-modal').addEventListener('click', (e) => {
+        if (e.target.id === 'chart-modal') {
+          closeModal();
+        }
+      });
+
+      // --- HELPERS ---
+      
+      // Función Gamma (aproximación de Lanczos)
+      function gamma(z) {
+          const g = 7;
+          const p = [
+              0.99999999999980993, 676.5203681218851, -1259.1392167224028,
+              771.32342877765313, -176.61502916214059, 12.507343278686905,
+              -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7
+          ];
+          if (z < 0.5) return Math.PI / (Math.sin(Math.PI * z) * gamma(1 - z));
+          z -= 1;
+          let x = p[0];
+          for (let i = 1; i < g + 2; i++) {
+              x += p[i] / (z + i);
+          }
+          const t = z + g + 0.5;
+          return Math.sqrt(2 * Math.PI) * Math.pow(t, z + 0.5) * Math.exp(-t) * x;
+      }
+
+      // Función Beta
+      function beta(a, b) {
+        return gamma(a) * gamma(b) / gamma(a + b);
+      }
+
+      // --- PDF FUNCTIONS ---
+
+      function normalPDF(x, mu = 0, sigma = 1) {
+        return (1 / (sigma * Math.sqrt(2 * Math.PI))) * Math.exp(-0.5 * Math.pow((x - mu) / sigma, 2));
+      }
+
+      function tStudentPDF(t, nu) {
+        // Usando la versión simplificada con función beta
+        const betaTerm = 1 / (Math.sqrt(nu) * beta(0.5, nu/2));
+        const powerTerm = Math.pow(1 + (t * t) / nu, -(nu + 1) / 2);
+        return betaTerm * powerTerm;
+      }
+
+      // --- CHART CREATION LOGIC ---
+
+      function getThemeColors() {
+        const isDark = document.body.getAttribute('data-theme') === 'dark';
+        return {
+          text: isDark ? '#e2e8f0' : '#334155',
+          grid: isDark ? 'rgba(255, 255, 255, 0.15)' : 'rgba(0, 0, 0, 0.15)',
+          bg: isDark ? '#1a1f2e' : '#f8fafc'
+        };
+      }
+
+      const chartOptions = (isModal = false) => {
+        const colors = getThemeColors();
+        return {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: { duration: 500, easing: 'easeInOutQuart' },
+          plugins: {
+            legend: { 
+              display: true,
+              position: 'top',
+              labels: {
+                color: colors.text,
+                font: { size: isModal ? 12 : 10 }
+              }
+            },
+            tooltip: { 
+              enabled: true,
+              backgroundColor: 'rgba(0, 0, 0, 0.8)',
+              titleColor: '#fff',
+              bodyColor: '#fff',
+              borderColor: '#ef4444',
+              borderWidth: 1,
+              callbacks: {
+                label: function(context) {
+                  return context.dataset.label + ': ' + context.parsed.y.toFixed(4);
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              type: 'linear',
+              title: { 
+                display: true, 
+                text: 't', 
+                color: colors.text, 
+                font: { size: isModal ? 14 : 12, family: 'Inter', weight: '500' } 
+              },
+              ticks: { 
+                color: colors.text,
+                font: { size: isModal ? 12 : 10 },
+                maxRotation: 0,
+                callback: function(value) {
+                  if (value === 0) return '0';
+                  if (Math.abs(value) < 0.01) return value.toExponential(1);
+                  if (Math.abs(value) < 1) return value.toFixed(2);
+                  if (Math.abs(value) < 10) return value.toFixed(1);
+                  return value.toFixed(0);
+                }
+              },
+              grid: { 
+                color: colors.grid,
+                drawBorder: true
+              }
+            },
+            y: {
+              title: { 
+                display: true, 
+                text: 'f(t)', 
+                color: colors.text, 
+                font: { size: isModal ? 14 : 12, family: 'Inter', weight: '500' } 
+              },
+              ticks: { 
+                color: colors.text,
+                font: { size: isModal ? 12 : 10 },
+                maxRotation: 0,
+                callback: function(value) {
+                  if (value === 0) return '0';
+                  if (value < 0.01) return value.toExponential(1);
+                  if (value < 1) return value.toFixed(3);
+                  if (value < 10) return value.toFixed(2);
+                  return value.toFixed(1);
+                }
+              },
+              grid: { 
+                color: colors.grid,
+                drawBorder: true
+              },
+              beginAtZero: true
+            }
+          },
+          elements: {
+            point: { radius: 0 },
+            line: { tension: 0.4 }
+          }
+        };
+      };
+      
+      let charts = {};
+
+      function createTChart(canvasId, isModal = false) {
+        const ctx = document.getElementById(canvasId).getContext('2d');
+        const nu = parseFloat(document.getElementById('t-nu').value);
+        const compareNormal = document.getElementById('compare-normal').checked;
+        
+        const labels = [];
+        const tData = [];
+        const normalData = [];
+        
+        const range = { min: -5, max: 5 };
+        const numPoints = isModal ? 300 : 200;
+        const step = (range.max - range.min) / numPoints;
+
+        for (let i = 0; i <= numPoints; i++) {
+          const x = range.min + i * step;
+          labels.push(x.toFixed(2));
+          tData.push(tStudentPDF(x, nu));
+          if (compareNormal) {
+            normalData.push(normalPDF(x));
+          }
+        }
+        
+        const datasets = [{
+          label: `t(${nu})`,
+          data: tData,
+          borderColor: '#ef4444',
+          borderWidth: isModal ? 4 : 3,
+          fill: true,
+          backgroundColor: 'rgba(239, 68, 68, 0.1)',
+        }];
+        
+        if (compareNormal) {
+          datasets.push({
+            label: 'N(0,1)',
+            data: normalData,
+            borderColor: '#3b82f6',
+            borderWidth: isModal ? 3 : 2,
+            borderDash: [5, 5],
+            fill: false
+          });
+          
+          // Show normal legend
+          document.getElementById('normal-legend').style.display = 'flex';
+        } else {
+          // Hide normal legend
+          document.getElementById('normal-legend').style.display = 'none';
+        }
+        
+        if (charts[canvasId]) {
+          charts[canvasId].destroy();
+        }
+        
+        charts[canvasId] = new Chart(ctx, {
+          type: 'line',
+          data: {
+            labels: labels,
+            datasets: datasets
+          },
+          options: chartOptions(isModal)
+        });
+        
+        return charts[canvasId];
+      }
+
+      function createModalChart(distribution) {
+        // Destroy previous modal chart if exists
+        if (modalChart) {
+          modalChart.destroy();
+          modalChart = null;
+        }
+        
+        modalChart = createTChart('modal-canvas', true);
+      }
+
+      // --- UPDATE FUNCTIONS FOR T DISTRIBUTION ---
+      
+      function updateT() {
+        const nu = parseFloat(document.getElementById('t-nu').value);
+        document.getElementById('t-nu-value').textContent = nu;
+        
+        // Update slider track
+        const slider = document.getElementById('t-nu');
+        const percent = ((nu - slider.min) / (slider.max - slider.min)) * 100;
+        slider.style.setProperty('--thumb-pos', percent + '%');
+        
+        createTChart('plot-t');
+      }
+      
+      window.updateT = updateT;
+
+      // --- INITIALIZE CHARTS ---
+      updateT();
+
+    });
+  </script>
+</body>
+</html>
